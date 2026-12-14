@@ -65,7 +65,7 @@ def get_attendance(ip: str, port: int, periode: str = None, last_pull: str = Non
             result.append({
                 "user_id": str(att.user_id),
                 "timestamp": ts.strftime("%Y-%m-%d %H:%M:%S"),
-                "status": att.status
+                "status": att.status, "punch": att.punch
             })
 
             # count += 1
