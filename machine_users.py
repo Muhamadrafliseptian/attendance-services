@@ -41,6 +41,7 @@ class NewUser(BaseModel):
 
 class AddUsers(Machine):
     users: List[NewUser]
+    shorten: bool = False  # potong nama yang terlalu panjang, bukan menolaknya
 
 
 class EditUser(Machine):
@@ -104,12 +105,14 @@ def is_admin(user):
     return user.privilege == const.USER_ADMIN
 
 
-def check_name(conn, name):
+def check_name(conn, name, shorten=False):
     name = " ".join(name.split())
     size = len(name.encode(conn.encoding, errors="ignore"))
     limit = 8 if conn.user_packet_size == 28 else 24
     if not name:
         refuse("Nama tidak boleh kosong")
+    if size > limit and shorten:
+        return name.encode(conn.encoding, errors="ignore")[:limit].decode(conn.encoding, errors="ignore").strip()
     if size > limit:
         refuse("Nama \"%s\" terlalu panjang, mesin ini hanya muat %d huruf" % (name, limit))
     return name
@@ -204,7 +207,7 @@ def users_add(m: AddUsers):
                     refuse("ID %s sudah dipakai %s di mesin ini" % (new.user_id, known[new.user_id].name))
                 if room is not None and room <= 0:
                     refuse("Mesin sudah penuh (%d pengguna)" % conn.users_cap)
-                name = check_name(conn, new.name)
+                name = check_name(conn, new.name, m.shorten)
                 check_card(known.values(), new.card, new.user_id)
             except HTTPException as e:
                 failed.append({"user_id": new.user_id, "message": e.detail})
